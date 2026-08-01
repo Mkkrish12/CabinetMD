@@ -28,11 +28,51 @@ The app opens straight into a preloaded cabinet for **Eleanor Whitfield** — it
 
 ---
 
-## Gemma AI setup (real, on-device)
+## Gemma AI setup
 
-CabinetMD uses **Google's Gemma** running locally via **[Ollama](https://ollama.com)** to power its AI features. If Gemma is unreachable, every feature gracefully falls back to built-in responses, so the app always works.
+CabinetMD runs on **Google's Gemma** and supports two backends. Pick one — if Gemma is unreachable, every feature gracefully falls back to built-in responses, so the app always works.
 
-### 1. Install Ollama and pull Gemma
+You can configure the provider either **in the app** (tap the **Gemma** pill → settings) or with a **`.env`** file (copy `.env.example` → `.env`). Env vars used:
+
+| Variable | Purpose |
+| --- | --- |
+| `VITE_GEMMA_PROVIDER` | `ollama` (local) or `google` (hosted API) |
+| `VITE_GEMMA_API_KEY` | Google AI Studio API key (provider = google) |
+| `VITE_GOOGLE_MODEL` | Gemma model name, e.g. `gemma-3-27b-it` |
+| `VITE_OLLAMA_URL` | Ollama endpoint (default `http://localhost:11434`) |
+| `VITE_GEMMA_MODEL` / `VITE_GEMMA_VISION_MODEL` | Ollama model tags (default `gemma3`) |
+
+> Security: `VITE_*` values are **inlined into the client bundle and are public**. Use a restricted/disposable key for demos, never a production secret.
+
+---
+
+### Option A — Google AI Studio API (hosted, key-based)
+
+Call Gemma over HTTPS with an API key — no local install.
+
+1. Get a key at **[aistudio.google.com/apikey](https://aistudio.google.com/apikey)**.
+2. Copy env and add your key:
+   ```bash
+   cp .env.example .env
+   ```
+   ```env
+   VITE_GEMMA_PROVIDER=google
+   VITE_GEMMA_API_KEY=YOUR_KEY
+   VITE_GOOGLE_MODEL=gemma-3-27b-it
+   ```
+3. Start the app (`npm run dev`). Or skip `.env` entirely: open the app → **Gemma** pill → set Provider = **Google API**, paste the key, **Test connection**.
+
+The app calls:
+```
+POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={API_KEY}
+```
+with a `contents` payload (and `inline_data` image parts for label scanning). Available Gemma models include `gemma-3-27b-it`, `gemma-3-12b-it`, and `gemma-3-4b-it`.
+
+---
+
+### Option B — Ollama (local, on-device, no key)
+
+#### 1. Install Ollama and pull Gemma
 
 ```bash
 # after installing Ollama from https://ollama.com
@@ -41,7 +81,7 @@ ollama pull gemma3        # multimodal: text + vision (label scanning)
 
 `gemma3` handles both text and images. You can use a smaller/faster tag (e.g. `gemma3:4b`) or a text-only model (`gemma2`) — just set it in the app's AI settings.
 
-### 2. Allow the browser to call Ollama (CORS)
+#### 2. Allow the browser to call Ollama (CORS)
 
 The web app runs on `http://localhost:5173` and calls Ollama on `http://localhost:11434`, which is cross-origin. Allow it by setting `OLLAMA_ORIGINS` before starting Ollama:
 
@@ -56,9 +96,11 @@ The web app runs on `http://localhost:5173` and calls Ollama on `http://localhos
   ollama serve
   ```
 
-### 3. Connect in the app
+#### 3. Connect in the app
 
 Open the app, tap the **Gemma** pill (top-right of Home or Safety) → **Test connection**. Green means you're live. From there you can toggle Gemma on/off and change the endpoint / text model / vision model.
+
+---
 
 ### What Gemma powers
 

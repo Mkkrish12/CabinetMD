@@ -36,8 +36,9 @@ export function GemmaBadge() {
 }
 
 function GemmaSettings({ onClose }: { onClose: () => void }) {
-  const { enabled, baseUrl, model, visionModel, status, lastError, setConfig } = useGemmaStore()
-  const [form, setForm] = useState({ enabled, baseUrl, model, visionModel })
+  const { enabled, provider, baseUrl, model, visionModel, apiKey, googleModel, status, lastError, setConfig } =
+    useGemmaStore()
+  const [form, setForm] = useState({ enabled, provider, baseUrl, model, visionModel, apiKey, googleModel })
   const [testing, setTesting] = useState(false)
 
   const save = () => {
@@ -87,19 +88,59 @@ function GemmaSettings({ onClose }: { onClose: () => void }) {
           <Switch checked={form.enabled} onChange={(v) => setForm((f) => ({ ...f, enabled: v }))} label="Toggle Gemma" />
         </div>
 
-        <div className="space-y-4">
-          <Field label="Ollama endpoint" hint="Where your local Gemma server runs">
-            <Input value={form.baseUrl} onChange={(e) => setForm((f) => ({ ...f, baseUrl: e.target.value }))} placeholder="http://localhost:11434" />
-          </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Text model">
-              <Input value={form.model} onChange={(e) => setForm((f) => ({ ...f, model: e.target.value }))} placeholder="gemma3" />
-            </Field>
-            <Field label="Vision model">
-              <Input value={form.visionModel} onChange={(e) => setForm((f) => ({ ...f, visionModel: e.target.value }))} placeholder="gemma3" />
-            </Field>
+        <div className="mb-4">
+          <span className="mb-1.5 block text-sm font-semibold text-ink-soft">Provider</span>
+          <div className="grid grid-cols-2 gap-2">
+            {([
+              { id: 'ollama', label: 'Ollama (local)' },
+              { id: 'google', label: 'Google API' },
+            ] as const).map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setForm((f) => ({ ...f, provider: p.id }))}
+                className={cn(
+                  'h-11 rounded-2xl border text-sm font-semibold transition-colors',
+                  form.provider === p.id
+                    ? 'border-primary bg-primary-soft text-primary-hover'
+                    : 'border-slate-200 bg-white text-ink-soft',
+                )}
+              >
+                {p.label}
+              </button>
+            ))}
           </div>
         </div>
+
+        {form.provider === 'ollama' ? (
+          <div className="space-y-4">
+            <Field label="Ollama endpoint" hint="Where your local Gemma server runs">
+              <Input value={form.baseUrl} onChange={(e) => setForm((f) => ({ ...f, baseUrl: e.target.value }))} placeholder="http://localhost:11434" />
+            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Text model">
+                <Input value={form.model} onChange={(e) => setForm((f) => ({ ...f, model: e.target.value }))} placeholder="gemma3" />
+              </Field>
+              <Field label="Vision model">
+                <Input value={form.visionModel} onChange={(e) => setForm((f) => ({ ...f, visionModel: e.target.value }))} placeholder="gemma3" />
+              </Field>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <Field label="Google API key" hint="From Google AI Studio (aistudio.google.com/apikey)">
+              <Input
+                type="password"
+                value={form.apiKey}
+                onChange={(e) => setForm((f) => ({ ...f, apiKey: e.target.value }))}
+                placeholder="AIza..."
+              />
+            </Field>
+            <Field label="Gemma model" hint="e.g. gemma-3-27b-it, gemma-3-12b-it, gemma-3-4b-it">
+              <Input value={form.googleModel} onChange={(e) => setForm((f) => ({ ...f, googleModel: e.target.value }))} placeholder="gemma-3-27b-it" />
+            </Field>
+          </div>
+        )}
 
         <div className="mt-4 rounded-2xl bg-white p-3 shadow-soft">
           <div className="flex items-center gap-2 text-sm">
@@ -116,12 +157,21 @@ function GemmaSettings({ onClose }: { onClose: () => void }) {
 
         <details className="mt-4 rounded-2xl bg-primary-soft/40 p-4 text-sm text-ink-soft">
           <summary className="cursor-pointer font-semibold text-ink">Setup instructions</summary>
-          <ol className="mt-2 list-decimal space-y-1 pl-4">
-            <li>Install Ollama from ollama.com</li>
-            <li>Run: <code className="rounded bg-white px-1">ollama pull gemma3</code></li>
-            <li>Allow the browser: set <code className="rounded bg-white px-1">OLLAMA_ORIGINS=*</code> then restart Ollama</li>
-            <li>Click "Test connection" below</li>
-          </ol>
+          {form.provider === 'ollama' ? (
+            <ol className="mt-2 list-decimal space-y-1 pl-4">
+              <li>Install Ollama from ollama.com</li>
+              <li>Run: <code className="rounded bg-white px-1">ollama pull gemma3</code></li>
+              <li>Allow the browser: set <code className="rounded bg-white px-1">OLLAMA_ORIGINS=*</code> then restart Ollama</li>
+              <li>Click "Test connection" below</li>
+            </ol>
+          ) : (
+            <ol className="mt-2 list-decimal space-y-1 pl-4">
+              <li>Get a key at <code className="rounded bg-white px-1">aistudio.google.com/apikey</code></li>
+              <li>Paste it above (or set <code className="rounded bg-white px-1">VITE_GEMMA_API_KEY</code> in .env)</li>
+              <li>Pick a Gemma model, e.g. <code className="rounded bg-white px-1">gemma-3-27b-it</code></li>
+              <li>Click "Test connection" below</li>
+            </ol>
+          )}
         </details>
 
         <div className="mt-5 flex gap-3">
